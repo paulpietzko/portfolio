@@ -1,5 +1,8 @@
 ---
 import Container from "../layouts/Container.astro";
+import fetchFacts from "../utils/FetchFacts";
+
+const { email, emailUrl } = await fetchFacts();
 
 const links = [
   { label: "Work", href: "/#work" },
@@ -36,7 +39,7 @@ const links = [
         </ul>
 
         <div class="flex items-center gap-3">
-          <a href="mailto:paul.pietzko@icloud.com" class="cta">
+          <a href={emailUrl} class="cta">
             <span>Get in touch</span>
           </a>
 
@@ -81,8 +84,8 @@ const links = [
         ))
       }
     </ul>
-    <a href="mailto:paul.pietzko@icloud.com" class="menu__mail">
-      paul.pietzko@icloud.com
+    <a href={emailUrl} class="menu__mail">
+      {email}
     </a>
   </nav>
 </div>

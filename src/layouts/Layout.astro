@@ -1,6 +1,7 @@
 ---
 import { ClientRouter } from "astro:transitions";
 import "../styles/globals.css";
+import fetchFacts from "../utils/FetchFacts";
 
 interface Props {
   title?: string;
@@ -14,6 +15,7 @@ const {
   image = "/images/portfolio-hero-image.png",
 } = Astro.props;
 
+const { xUsername } = await fetchFacts();
 const origin = Astro.site ?? new URL("https://www.paulpietzko.com");
 const canonical = new URL(Astro.url.pathname, origin);
 const socialImage = new URL(image, origin);
@@ -60,7 +62,7 @@ const socialImage = new URL(image, origin);
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={socialImage.href} />
-    <meta name="twitter:site" content="@paulpietzko" />
+    <meta name="twitter:site" content={`@${xUsername}`} />
 
     <!-- Set before first paint so reveal targets never flash in unstyled -->
     <script is:inline>

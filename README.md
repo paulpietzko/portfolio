@@ -42,8 +42,9 @@ Used Technologies, Frameworks, and Tools used in the project:
 
 ## Content
 
-The four data-driven sections of the home page live in Sanity, so they can be
-edited without a code change:
+The data-driven sections of the home page, and the fact sheet of one-off values
+used across the site (career start date, email, usernames), live in Sanity, so
+they can be edited without a code change:
 
 | Section  | Type            | Schema                                    | Query                        |
 | -------- | --------------- | ----------------------------------------- | ---------------------------- |
@@ -51,18 +52,19 @@ edited without a code change:
 | Skills   | `skill`         | `portfolio-studio/schemaTypes/skill.ts`   | `src/utils/FetchSkills.ts`   |
 | Timeline | `timelineEntry` | `portfolio-studio/schemaTypes/timelineEntry.ts` | `src/utils/FetchTimeline.ts` |
 | Events   | `event`         | `portfolio-studio/schemaTypes/event.ts`   | `src/utils/FetchEvents.ts`   |
+| Facts    | `factSheet`     | `portfolio-studio/schemaTypes/factSheet.ts` | `src/utils/FetchFacts.ts`  |
 
 - **Studio**: `../portfolio-studio` (standalone, run it with `npm run dev` from there)
 - **Project**: Portfolio (`jzcwxf3j`), dataset `production`
 - **Images**: served and resized by Sanity's CDN — see `src/utils/SanityImage.ts`
 
-Everything else — the hero, the section headings, the socials and legal pages, and
+Everything else — the rest of the hero, the section headings, the legal copy, and
 the colophon on `/references` — is still authored in the components, because it
 changes when the code does.
 
-The pages are prerendered, so publishing in the Studio does not change the live site
-on its own — the site has to be rebuilt. Add a Sanity webhook pointing at a Vercel
-deploy hook if that should happen automatically.
+The home page is served through ISR, so it picks up a publish on revalidation. The
+other pages are prerendered and read the fact sheet at build time: they only pick up
+a change after the next deploy.
 
 ### The atlas
 

@@ -1,6 +1,7 @@
 ---
 import Container from "../layouts/Container.astro";
 import SubTitle from "./SubTitle.astro";
+import fetchFacts from "../utils/FetchFacts";
 
 type Story = {
   title: string;
@@ -11,8 +12,8 @@ type Story = {
 };
 
 const MAX_CHARS = 1400;
-const FEED =
-  "https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/feed/@paul.pietzko";
+const { mediumUsername } = await fetchFacts();
+const FEED = `https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/feed/@${mediumUsername}`;
 
 // Medium's RSS body is HTML. Every block-level close becomes a break,
 // otherwise captions run straight into the following paragraph.

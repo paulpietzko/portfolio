@@ -1,21 +1,16 @@
 ---
 import Container from "../../layouts/Container.astro";
 import Layout from "../../layouts/Layout.astro";
+import fetchFacts from "../../utils/FetchFacts";
+
+const facts = await fetchFacts();
 
 const socials = [
-  { label: "GitHub", handle: "@paulpietzko", href: "https://github.com/paulpietzko" },
-  {
-    label: "LinkedIn",
-    handle: "in/paulpietzko",
-    href: "https://www.linkedin.com/in/paulpietzko/",
-  },
-  { label: "X", handle: "@paulpietzko", href: "https://x.com/paulpietzko" },
-  { label: "Medium", handle: "@paul.pietzko", href: "https://medium.com/@paul.pietzko" },
-  {
-    label: "Email",
-    handle: "paul.pietzko@icloud.com",
-    href: "mailto:paul.pietzko@icloud.com",
-  },
+  { label: "GitHub", handle: `@${facts.githubUsername}`, href: facts.githubUrl },
+  { label: "LinkedIn", handle: `in/${facts.linkedinUsername}`, href: facts.linkedinUrl },
+  { label: "X", handle: `@${facts.xUsername}`, href: facts.xUrl },
+  { label: "Medium", handle: `@${facts.mediumUsername}`, href: facts.mediumUrl },
+  { label: "Email", handle: facts.email, href: facts.emailUrl },
 ];
 ---
 

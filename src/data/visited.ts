@@ -20,5 +20,6 @@ export const HOME_LNGLAT: [number, number] = [8.23, 46.82];
 // England is GB: at this scale the map draws the United Kingdom as one country,
 // so it lights up Scotland, Wales and Northern Ireland along with it.
 export const VISITED: string[] = [
-  "AT", "CH", "DE", "DK", "EG", "ES", "FR", "GB", "GR", "IT", "LI", "PT",
+  "AT", "BA", "CH", "DE", "DK", "EG", "ES", "FR", "GB", "GR", "HR", "IT", "LI",
+  "PT",
 ];

@@ -4,9 +4,11 @@ import SubTitle from "./SubTitle.astro";
 import fetchStats from "../utils/FetchGitHubStats";
 import CommitChart from "./CommitChart.astro";
 import fetchUserCommits from "../utils/FetchYearlyCommits";
+import fetchFacts from "../utils/FetchFacts";
 
-const stats = await fetchStats("paulpietzko");
-const commitsLastYear = await fetchUserCommits("paulpietzko");
+const { githubUsername } = await fetchFacts();
+const stats = await fetchStats(githubUsername);
+const commitsLastYear = await fetchUserCommits(githubUsername);
 const hasCommits = commitsLastYear.some((n) => n > 0);
 
 const tiles = stats

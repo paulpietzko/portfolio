@@ -1,6 +1,9 @@
 ---
 import Layout from "../../layouts/Layout.astro";
 import LegalLayout from "../../layouts/Legal-Layout.astro";
+import fetchFacts from "../../utils/FetchFacts";
+
+const { email, emailUrl } = await fetchFacts();
 ---
 
 <Layout
@@ -86,8 +89,8 @@ import LegalLayout from "../../layouts/Legal-Layout.astro";
         <p>
           If you have any questions about our use of cookies or other
           technologies, please contact me at
-          <a href="mailto:paul.pietzko@icloud.com">
-            paul.pietzko@icloud.com
+          <a href={emailUrl}>
+            {email}
           </a>.
         </p>
       </div>

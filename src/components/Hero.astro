@@ -3,10 +3,11 @@ import { Image } from "astro:assets";
 import Container from "../layouts/Container.astro";
 import Navbar from "./Navbar.astro";
 import heroPortrait from "../assets/portfolio-hero-image.jpg";
+import fetchFacts from "../utils/FetchFacts";
 
-// Professional experience is counted from 1 August 2024, matching the
-// "Internship at 2sic" entry on the timeline in Sanity.
-const START = new Date("2024-08-01");
+const { careerStartDate, headline, basedIn, currentRole } = await fetchFacts();
+
+const START = new Date(careerStartDate);
 const now = new Date();
 let years = now.getFullYear() - START.getFullYear();
 if (
@@ -18,9 +19,9 @@ if (
 years = Math.max(years, 0);
 
 const facts = [
-  { label: "Based in", value: "Buchs SG, CH" },
+  { label: "Based in", value: basedIn },
   { label: "Experience", value: `${years} ${years === 1 ? "year" : "years"}` },
-  { label: "Focus", value: "Junior Software Developer" },
+  { label: "Focus", value: currentRole },
 ];
 ---
 
@@ -46,7 +47,7 @@ const facts = [
   <Container size="xl">
     <div class="hero__inner" data-reveal-group="110">
       <p class="hero__eyebrow eyebrow" data-reveal="up">
-        Software Developer — Switzerland
+        {headline}
       </p>
 
       <h1 class="hero__name">
