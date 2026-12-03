@@ -6,12 +6,18 @@ import fetchFacts from "../utils/FetchFacts";
 type Story = {
   title: string;
   paragraphs: string[];
+  /** How many of `paragraphs` fit the small-screen budget. */
+  compactCount: number;
+  /** Whether the article goes on past what each layout shows. */
+  truncated: { compact: boolean; wide: boolean };
   date: Date | null;
   link: string;
-  truncated: boolean;
 };
 
-const MAX_CHARS = 1400;
+// Character budgets for the excerpt: phones and tablets get the intro,
+// desktops (≥ 1024px) a little more.
+const COMPACT_CHARS = 600;
+const WIDE_CHARS = 1000;
 const { mediumUsername } = await fetchFacts();
 const FEED = `https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/feed/@${mediumUsername}`;
 
@@ -20,8 +26,13 @@ const FEED = `https://api.rss2json.com/v1/api.json?rss_url=https://medium.com/fe
 const BLOCK_END =
   /<\/(p|div|h[1-6]|li|ul|ol|figure|figcaption|blockquote|pre|section)>/gi;
 
+// Code blocks, headings and images are noise in a read-aloud excerpt, so
+// they are dropped outright rather than flattened into text.
+const SKIPPED_BLOCKS = /<(pre|h[1-6]|figure)\b[^>]*>[\s\S]*?<\/\1>/gi;
+
 const stripHtml = (html: string) =>
   html
+    .replace(SKIPPED_BLOCKS, "\n\n")
     .replace(BLOCK_END, "\n\n")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/?[^>]+(>|$)/g, "")
@@ -37,25 +48,53 @@ const isProse = (paragraph: string) => {
   return art / paragraph.length < 0.06;
 };
 
+// How many leading paragraphs fit the budget. Whole paragraphs only, so the
+// excerpt never stops mid-word, and never ending on a section heading that
+// has nothing under it.
+const fitParagraphs = (all: string[], budget: number) => {
+  let count = 0;
+  let length = 0;
+  for (const p of all) {
+    if (count > 0 && length + p.length > budget) break;
+    count++;
+    length += p.length;
+  }
+  while (count > 1 && !/[.!?…:"”)]$/.test(all[count - 1])) count--;
+  return count;
+};
+
 const fetchStory = async (): Promise<Story | null> => {
   try {
     const res = await fetch(FEED);
     if (!res.ok) return null;
     const { items } = await res.json();
-    const first = items?.[0];
+    // Member-only stories only come through as a one-paragraph teaser ending
+    // in "Continue reading on Medium »" (or the publication's name), so skip
+    // to the newest story whose full text is in the feed.
+    const first = items?.find(
+      (item: { description?: string }) =>
+        !/Continue reading on [^<]*»/i.test(item.description ?? ""),
+    );
     if (!first) return null;
 
-    const body = stripHtml(first.description ?? "");
+    const all = stripHtml(first.description ?? "")
+      .split(/\n\s*\n/)
+      .map((p) => p.trim())
+      .filter((p) => p.length > 0 && isProse(p));
+
+    const compactCount = fitParagraphs(all, COMPACT_CHARS);
+    const wideCount = Math.max(fitParagraphs(all, WIDE_CHARS), compactCount);
+
     return {
       title: first.title,
       link: first.link,
       date: first.pubDate ? new Date(first.pubDate) : null,
-      truncated: body.length > MAX_CHARS,
-      paragraphs: body
-        .slice(0, MAX_CHARS)
-        .split(/\n\s*\n/)
-        .map((p) => p.trim())
-        .filter((p) => p.length > 0 && isProse(p)),
+      paragraphs: all.slice(0, wideCount),
+      compactCount,
+      truncated: {
+        compact: compactCount < all.length,
+        wide: wideCount < all.length,
+      },
     };
   } catch {
     // The feed is a third-party service — never let it fail the build
@@ -72,6 +111,12 @@ const lines = (story?.paragraphs ?? []).map((paragraph) =>
   paragraph.split(/\s+/).map((word) => ({ word, index: cursor++ })),
 );
 const wordCount = Math.max(cursor, 1);
+// The sweep has to finish on the last word actually visible, which on small
+// screens is the end of the compact excerpt.
+const compactWordCount = Math.max(
+  lines[story?.compactCount ?? 0]?.[0]?.index ?? cursor,
+  1,
+);
 ---
 
 {
@@ -98,11 +143,11 @@ const wordCount = Math.max(cursor, 1);
 
         <div
           class="story__body"
-          style={`--n:${wordCount}`}
+          style={`--n-compact:${compactWordCount};--n-wide:${wordCount}`}
           data-story-body
         >
-          {lines.map((words) => (
-            <p>
+          {lines.map((words, i) => (
+            <p class:list={[{ story__extra: i >= story.compactCount }]}>
               {words.map(({ word, index }) => (
                 <>
                   <span class="story__word" style={`--i:${index}`}>
@@ -112,7 +157,16 @@ const wordCount = Math.max(cursor, 1);
               ))}
             </p>
           ))}
-          {story.truncated && <p class="story__more">…</p>}
+          {(story.truncated.compact || story.truncated.wide) && (
+            <p
+              class:list={[
+                "story__more",
+                { "story__more--compact-only": !story.truncated.wide },
+              ]}
+            >
+              …
+            </p>
+          )}
         </div>
 
         <a class="story__link" href={story.link} target="_blank" rel="noopener noreferrer">
@@ -155,8 +209,30 @@ const wordCount = Math.max(cursor, 1);
     text-wrap: pretty;
   }
 
+  .story__body {
+    --n: var(--n-compact);
+  }
+
   .story__body p + p {
     margin-top: 1.2em;
+  }
+
+  .story__extra {
+    display: none;
+  }
+
+  @media (min-width: 1024px) {
+    .story__body {
+      --n: var(--n-wide);
+    }
+
+    .story__extra {
+      display: block;
+    }
+
+    .story__more--compact-only {
+      display: none;
+    }
   }
 
   /*
